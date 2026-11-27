@@ -22,10 +22,10 @@ services:
     deploy:
       resources:
         limits:
-          memory: 1g
+          memory: 4g
           cpus: "2.0"    
         reservations:
-          memory: 512m
+          memory: 2g
     networks:
       - internal-net
 

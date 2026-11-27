@@ -1,4 +1,6 @@
 import { unstable_cache } from "next/cache";
+import { catalogUrl } from "./catalogUrl.js";
+import { toPublicAssets } from "./publicAssets.js";
 
 /**
  * Lectures du catalogue de stock pour le site public, en cache côté serveur (cache de données Next) :
@@ -21,11 +23,7 @@ class StockError extends Error {
 }
 
 async function fetchStock(path, query) {
-  // Même construction d'URL qu'auparavant (NEXT_PUBLIC_API_STOCK_URL) : le routage de production ne change pas.
-  const url = new URL(`${process.env.NEXT_PUBLIC_API_STOCK_URL}/stock/${path}`);
-  Object.entries(query).forEach(([key, value]) => url.searchParams.append(key, value));
-
-  const response = await fetch(url, {
+  const response = await fetch(catalogUrl(path, query), {
     headers: { Accept: "application/json", "X-Requested-With": "XMLHttpRequest" },
     cache: "no-store", // le cache est unstable_cache, pas le cache fetch
     signal: AbortSignal.timeout(TIMEOUT_MS),
@@ -36,7 +34,7 @@ async function fetchStock(path, query) {
     throw new StockError(response.status, data); // levée = jamais mise en cache
   }
 
-  return data;
+  return toPublicAssets(data); // jamais d'adresse de stock ni de la Gateway vers le navigateur
 }
 
 /** Lecture en cache d'un chemin de stock ; `query` fait partie de la clé de cache. */
