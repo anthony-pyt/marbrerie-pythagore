@@ -21,7 +21,7 @@ export default function ProductPage({ params }) {
     const fetchProduct = async () => {
       try {
         const { data } = await axios.get(
-          `/api/proxy/stock/external-product-by-slug/${slug}`,
+          `/api/stock/external-product-by-slug/${encodeURIComponent(slug)}`,
         );
         setProduct(data);
       } catch (error) {
