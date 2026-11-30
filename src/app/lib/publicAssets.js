@@ -3,7 +3,9 @@ import { siteMediaUrl } from "./media.js";
 /**
  * Réponses de stock rendues au navigateur par le site (BFF, 27/11/2026) : le navigateur ne connaît que le site.
  * - Images servies par la Gateway (photos des produits, images du site), quel que soit l'hôte reçu : recopiées sur
- *   `/api/media/…` (`media.js`).
+ *   `/api/media/…` (`media.js`) ;
+ * - adresses du contenu du site (blog : `…/api/web-api/images/…`, construites par api-marbrerie-pythagore avec l'adresse
+ *   de la Gateway) : recopiées sur le relais du site `/api/web-api/…`, même chemin (30/11/2026).
  * - Liens de pagination de Laravel (hôte interne de stock) : retirés, le site pagine avec `current_page` / `last_page`.
  */
 const PAGINATION_LINKS = ["first_page_url", "last_page_url", "next_page_url", "prev_page_url", "path", "links"];
@@ -16,6 +18,7 @@ function siteAssetUrl(value) {
   } catch {
     return value;
   }
+  if (url.pathname.startsWith("/api/web-api/")) return url.pathname + url.search;
   const media = siteMediaUrl(url.pathname);
 
   return media ? media + url.search : value;

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { gatewayUrl } from "@/lib/session/auth-api";
 import { authUnavailableResponse, commitSession, currentSession, getSession, sessionExpiredResponse } from "@/lib/session/server";
 import { forwardedFor } from "@/lib/client-address";
+import { toPublicAssets } from "@/lib/publicAssets";
 
 const GATEWAY_TIMEOUT_MS = 30_000;
 /** Rejouées après un 401 et un renouvellement : seulement les méthodes idempotentes (une écriture n'est jamais rejouée). */
@@ -56,11 +57,19 @@ async function handler(req, { params }) {
     return NextResponse.json({ message: "Service indisponible. Merci de réessayer." }, { status: 502 });
   }
 
-  const headers = { "Cache-Control": "no-store" };
   const contentType = response.headers.get("content-type");
-  if (contentType) headers["Content-Type"] = contentType;
   const status = response.status >= 300 && response.status < 400 ? 502 : response.status;
-  const relayed = new NextResponse(status === 204 ? null : response.body, { status, headers });
+  let relayed;
+  if (contentType?.includes("json") && status !== 204) {
+    // Adresses rendues au navigateur (30/11/2026) : images du blog sur ce relais, pagination interne retirée.
+    const data = await response.json().catch(() => null);
+    relayed = NextResponse.json(toPublicAssets(data), { status, headers: { "Cache-Control": "no-store" } });
+  } else {
+    // Fichiers (images du blog) : en flux, avec le cache donné par l'API.
+    const headers = { "Cache-Control": response.headers.get("cache-control") ?? "no-store" };
+    if (contentType) headers["Content-Type"] = contentType;
+    relayed = new NextResponse(status === 204 ? null : response.body, { status, headers });
+  }
 
   return outcome ? commitSession(relayed, outcome) : relayed;
 }
