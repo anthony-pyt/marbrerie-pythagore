@@ -63,22 +63,3 @@ test("pages suivantes par curseur, jamais deux fois la même fiche, jamais deux 
   assert.equal(stock.calls.length, 2, "plus rien à charger");
 });
 
-// Transition (DT-48, 04/12/2026) : le site accepte aussi l'ancienne pagination par page de stock, pour déployer stock et le
-// site dans n'importe quel ordre. À retirer une fois les deux déployés.
-test("ancienne pagination par page : suite par `page`, fin à `last_page`", async () => {
-  const stock = fakeStock();
-  const feed = createProductFeed({ fetchPage: stock.fetchPage, onUpdate: () => {} });
-
-  feed.reset({ categories: "" });
-  stock.calls[0].resolve({ data: [{ id: 1 }, { id: 2 }], current_page: 1, last_page: 2 });
-  await tick();
-  assert.equal(feed.state.hasMore, true);
-
-  feed.loadMore();
-  assert.deepEqual(stock.calls[1].params, { categories: "", page: 2 });
-  stock.calls[1].resolve({ data: [{ id: 3 }], current_page: 2, last_page: 2 });
-  await tick();
-
-  assert.deepEqual(feed.state.products.map((p) => p.id), [1, 2, 3]);
-  assert.equal(feed.state.hasMore, false);
-});
