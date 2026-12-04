@@ -10,11 +10,21 @@ import { useEffect, useState, useRef } from "react";
 import Filter from "../../components/catalogue/Filter";
 import FiltersMenu from "./../../components/catalogue/FilterMenus";
 import axios from "axios";
+import { createProductFeed } from "../../lib/productFeed";
 
 export default function Page() {
   const gridRef = useRef(null);
-  const [loadProducts, setLoadProducts] = useState(false);
-  const [products, setProducts] = useState([]);
+  // Liste des matières : dernière demande seule retenue, suite par curseur, aucune fiche en double (`productFeed`).
+  const [feed, setFeed] = useState({ products: [], hasMore: true, loading: false });
+  const feedRef = useRef(null);
+  if (!feedRef.current) {
+    feedRef.current = createProductFeed({
+      fetchPage: (params, signal) =>
+        axios.get(`/api/stock/products`, { params, signal }).then((response) => response.data),
+      onUpdate: setFeed,
+    });
+  }
+  const { products, hasMore, loading: loadProducts } = feed;
   const [categories, setCategories] = useState([]);
   const [finitions, setFinitions] = useState([]);
   const [thiknesses, setThiknesses] = useState([]);
@@ -22,8 +32,6 @@ export default function Page() {
   const [colors, setColors] = useState([]);
 
   // États des filtres
-  const [page, setPage] = useState(1);
-  const [hasMore, setHasMore] = useState(true);
   const [selectedMotifs, setSelectedMotifs] = useState([]);
   const [selectedColors, setSelectedColors] = useState([]);
   const [selectedCategories, setSelectedCategories] = useState([]);
@@ -59,45 +67,22 @@ export default function Page() {
     fetchMetadata();
   }, []);
 
-  const fetchProducts = async (isReset = false) => {
-    // if (loadProducts) return;
-
-    const nextPage = isReset ? 1 : page;
-    setLoadProducts(true);
-
-    try {
-      const response = await axios.get(`/api/stock/products`, {
-        params: {
-          categories: selectedCategories.join(","),
-          thiknesses: selectedThiknesses.join(","),
-          finitions: selectedFinitions.join(","),
-          motifs: selectedMotifs.join(","),
-          colors: selectedColors.join(","),
-          coupDeCoeur: selectedFilters.coupDeCoeur ? "true" : "false",
-          searchTerm: searchTerm,
-          page: nextPage,
-          limit: 20, // Remis à 20 pour correspondre à votre logique de pagination backend
-        },
-      });
-
-      const newProducts = response.data.data;
-      setProducts((prev) =>
-        isReset ? newProducts : [...prev, ...newProducts],
-      );
-      setHasMore(response.data.current_page < response.data.last_page);
-      setPage(nextPage + 1);
-    } catch (error) {
-      console.error(error);
-    } finally {
-      setLoadProducts(false);
-    }
-  };
+  const productFilters = () => ({
+    categories: selectedCategories.join(","),
+    thiknesses: selectedThiknesses.join(","),
+    finitions: selectedFinitions.join(","),
+    motifs: selectedMotifs.join(","),
+    colors: selectedColors.join(","),
+    coupDeCoeur: selectedFilters.coupDeCoeur ? "true" : "false",
+    searchTerm: searchTerm,
+    limit: 20,
+  });
 
   useEffect(() => {
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries[0].isIntersecting && hasMore && !loadProducts) {
-          fetchProducts(false);
+        if (entries[0].isIntersecting) {
+          feedRef.current.loadMore();
         }
       },
       { threshold: 0.1 },
@@ -109,10 +94,6 @@ export default function Page() {
   }, [hasMore, loadProducts]);
 
   useEffect(() => {
-    // setProducts([]);
-    setPage(1);
-    setHasMore(true);
-
     if (gridRef.current) {
       const elementPosition =
         gridRef.current.getBoundingClientRect().top + window.scrollY;
@@ -124,7 +105,7 @@ export default function Page() {
       });
     }
 
-    fetchProducts(true);
+    feedRef.current.reset(productFilters());
   }, [
     selectedCategories,
     selectedMotifs,
@@ -476,9 +457,9 @@ export default function Page() {
                     : "opacity-100"
                 }`}
               >
-                {products.map((product, index) => (
+                {products.map((product) => (
                   <ProductCard
-                    key={`${product.id}-${index}`}
+                    key={product.id}
                     product={product}
                   />
                 ))}
