@@ -115,7 +115,7 @@ export default function Home() {
   // Génération des cartes avec useMemo pour éviter les recalculs inutiles
   const cards = useMemo(
     () =>
-      inspirations.map((card, index) => (
+      inspirations?.map((card, index) => (
         <Card key={card.id} card={card} index={index} />
       )),
     [inspirations],

@@ -2,6 +2,8 @@
 import { useEffect, useRef } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
+import "maplibre-gl/dist/maplibre-gl.css";
+import { maplibreGL } from "@maplibre/maplibre-gl-leaflet";
 
 // Import des icônes
 import markerIconPng from "leaflet/dist/images/marker-icon.png";
@@ -32,12 +34,11 @@ const FooterMaps = () => {
       scrollWheelZoom: false,
     });
 
-    L.tileLayer(
-      "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
-      {
-        attribution: "© OSM",
-      },
-    ).addTo(mapInstance.current);
+    // Fond de carte OpenFreeMap (style Positron) : gratuit, sans clé.
+    // L'attribution (OpenFreeMap / OpenMapTiles / OpenStreetMap) est lue depuis le style.
+    maplibreGL({
+      style: "https://tiles.openfreemap.org/styles/positron",
+    }).addTo(mapInstance.current);
 
     // Ajout des marqueurs avec l'icône forcée
     zones.forEach((zone) => {
