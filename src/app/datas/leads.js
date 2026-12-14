@@ -41,10 +41,10 @@ export const leads = [
     src: "/images/teams/Gaelle_KERZERHO.jpg",
     linkedin: "https://fr.linkedin.com/in/ga%C3%ABlle-kerzerho-80a34a151",
   },
-  {
-    name: "Miguel LE FLOCH",
-    job: "Responsable administratif et financier",
-    src: "/images/teams/LE_FLOCH_Miguel.jpg",
-    linkedin: "https://fr.linkedin.com/in/miguel-le-floch-14b6163b",
-  },
+  // {
+  //   name: "Miguel LE FLOCH",
+  //   job: "Responsable administratif et financier",
+  //   src: "/images/teams/LE_FLOCH_Miguel.jpg",
+  //   linkedin: "https://fr.linkedin.com/in/miguel-le-floch-14b6163b",
+  // },
 ];
